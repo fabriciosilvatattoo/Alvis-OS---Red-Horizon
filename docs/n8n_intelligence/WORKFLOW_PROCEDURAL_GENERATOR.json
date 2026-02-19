@@ -1,0 +1,159 @@
+{
+  "name": "Alvis - Procedural Chunk Generator v3.2 (CORS Fix)",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "x-ai/grok-4.1-fast:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        480,
+        288
+      ],
+      "id": "5ebdefa2-418f-4363-aa2f-e0b5f12c3a38",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "ETlWZ6XdKv4TEP8Z",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é um Arquiteto de Metaverso Cyberpunk.\n\nContexto: O jogador está na posição X: {{$json.body.x}}, Z: {{$json.body.z}}.\nTarefa: Gere um JSON descrevendo este setor do mapa (Chunk).\n\nRegras:\n1. O bioma deve ser coerente (ex: Cyber Deserto, Floresta de Neon, Ruínas Industriais).\n2. Retorne APENAS o JSON cru, sem markdown, sem crases.\n3. Estrutura esperada:\n{\n  \"biome\": \"nome_do_bioma\",\n  \"description\": \"descrição curta\",\n  \"features\": [\"obj_cacto_holografico\", \"obj_sucata_metal\"],\n  \"difficulty\": 0.5\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        80
+      ],
+      "id": "5157e20a-0302-41ba-88ca-b25ddd868547",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, GET, OPTIONS"
+              }
+            ]
+          }
+        }
+      },
+      "id": "67a61102-3315-4781-af68-4307325076df",
+      "name": "Respond to App",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=INSERT INTO public.\"ALVIS_CHUNKS\" (position_x, position_z, biome, metadata, generated_by) \nVALUES \n( \n  {{$node[\"Webhook Trigger\"].json.body.x}}, \n  {{$node[\"Webhook Trigger\"].json.body.z}}, \n  '{{JSON.parse($json.output.replace(/```json/g, '').replace(/```/g, '')).biome}}', \n  '{{$json.output.replace(/```json/g, '').replace(/```/g, '')}}', \n  'Grok (OpenRouter)'\n)\nON CONFLICT (position_x, position_z) DO NOTHING\nRETURNING id;",
+        "additionalFields": {}
+      },
+      "id": "69e09e73-f4d6-4df6-8f64-0c9c24ce6eae",
+      "name": "Save to Supabase",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [
+        960,
+        80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "n4lKcSiPhyZsKbHB",
+          "name": "PostgresSupabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-chunk",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c69ba60e-6e73-447a-a283-62f59f6db4ce",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        320,
+        80
+      ],
+      "webhookId": "41ad102c-36ef-453e-a0d3-695b819f98a1"
+    }
+  ],
+  "connections": {
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Save to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Supabase": {
+      "main": [
+        [
+          {
+            "node": "Respond to App",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "24d3666e5e632979c8b53d9a29c234e8e452f01a582cd06225a1d790ae7a3479"
+  }
+}

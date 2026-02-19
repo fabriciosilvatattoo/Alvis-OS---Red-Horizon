@@ -1,0 +1,43 @@
+{
+  "registry_version": "1.1",
+  "generated_at": "2025-12-06",
+  "author": "Maestro v1.3",
+  "system_endpoints": {
+    "sql_gateway": {
+      "url": "https://n8n.insn.online/webhook/maestro-banco-f2",
+      "method": "POST",
+      "payload_format": { "query": "STRING" },
+      "consumers": ["InsnBuilder.tsx", "InsnRenderer.tsx"]
+    },
+    "web_search": {
+      "url": "https://n8n.insn.online/webhook/maestro-busca-web",
+      "method": "POST",
+      "payload_format": { "chatInput": "STRING" },
+      "consumers": ["ResearchModule.tsx"]
+    },
+    "procedural_generation": {
+      "url": "https://n8n.insn.online/webhook/generate-chunk",
+      "method": "POST",
+      "payload_format": { "x": "NUMBER", "z": "NUMBER", "timestamp": "NUMBER" },
+      "consumers": ["ProceduralEngine.tsx"]
+    }
+  },
+  "client_side_ai": {
+    "provider": "Google Gemini",
+    "models_used": [
+      "gemini-2.5-flash-image", 
+      "gemini-2.5-flash-preview-tts"
+    ],
+    "component": "VisualExplainer.tsx"
+  },
+  "hardcoded_assets": {
+    "logo_texture": "https://xvagvpdrpsaarhqsjbnn.supabase.co/storage/v1/object/public/imagemns/LOGO.png"
+  },
+  "database_dependencies": {
+    "tables": ["insn_scenes", "insn_components", "insn_scripts", "mk_mg_comunicacao"],
+    "critical_columns": {
+      "insn_scripts": ["type", "code"],
+      "insn_components": ["scene_slug", "type", "config"]
+    }
+  }
+}

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>INSN // OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class', /* Desativa detecção automática de sistema dark mode */
+        theme: {
+          extend: {
+            colors: {
+              background: '#ffffff',
+            }
+          }
+        }
+      }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script type="importmap">
+    {
+      "imports": {
+        "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+        "react/": "https://aistudiocdn.com/react@^19.2.0/",
+        "react": "https://aistudiocdn.com/react@^19.2.0",
+        "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0",
+        "@google/genai": "https://esm.run/@google/genai"
+      }
+    }
+    </script>
+    <style>
+      :root {
+        --bg-main: #ffffff;
+        --text-main: #18181b;
+      }
+
+      body {
+        background-color: #ffffff !important;
+        font-family: 'Inter', sans-serif;
+        color: var(--text-main);
+        -webkit-font-smoothing: antialiased;
+        overflow: hidden;
+      }
+      
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+      ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
+
+      .font-mono { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+  <body class="h-screen w-screen bg-white">
+    <div id="root" class="h-full w-full bg-white"></div>
+  </body>
+</html>

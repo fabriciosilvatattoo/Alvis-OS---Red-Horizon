@@ -1,0 +1,133 @@
+========================================
+BASE DE CONHECIMENTO TÉCNICO: ALVIS OS
+Para: Maestro KIRO (MK)
+De: Maestro v1.3 (M3D)
+Data: 06/12/2025
+Versão: 1.1 (GOLD MASTER - COMPLETA)
+========================================
+
+MK, este é o dump DEFINITIVO. Adicionei os sistemas de IA Client-Side e Geração Procedural que faltavam no relatório anterior.
+
+========================================
+1. ARQUITETURA DE BANCO DE DADOS (SCHEMA)
+========================================
+
+Atualmente, o `InsnRenderer` depende de 3 tabelas principais para montar o mundo. O sistema é um ECS (Entity-Component-System) simplificado.
+
+**TABELA: insn_scenes**
+Define o "Mundo" ou "Fase".
+- `slug` (TEXT, PK): Identificador único (ex: 'home', 'setor-7').
+- `name` (TEXT): Nome de exibição.
+- `config` (JSONB): Configurações globais. Ex: `{ "bgColor": "#000000", "fog": true }`.
+
+**TABELA: insn_components**
+Define os objetos dentro da cena.
+- `scene_slug` (TEXT, FK): Link com a cena.
+- `type` (TEXT): Tipo do objeto (ex: 'NPC_ROBOT', 'PORTAL', 'LIGHT', 'GRID').
+- `config` (JSONB): Parâmetros específicos.
+  - Ex NPC: `{ "x": 10, "z": 5, "name": "Guardião" }`
+  - Ex Portal: `{ "x": 0, "z": 10, "target": "setor-7", "color": "#ff0000" }`
+
+**TABELA: insn_scripts**
+Armazena o código JavaScript (Three.js) que sabe renderizar cada componente.
+- `type` (TEXT, PK): Deve bater com o `type` da tabela `insn_components`.
+- `code` (TEXT): O snippet JS puro.
+  - Variáveis disponíveis no escopo: `scene`, `root` (grupo pai), `c` (config do componente), `updatables` (array de funções de loop).
+
+========================================
+2. MOTOR DE RENDERIZAÇÃO (InsnRenderer)
+========================================
+
+**Funcionamento:**
+1. O React recebe um `slug` (prop).
+2. Faz 3 chamadas paralelas ao seu SQL Gateway (`SELECT` nas 3 tabelas acima).
+3. **Assembly:**
+   - Cria uma string HTML completa na memória.
+   - Injeta bibliotecas (Three.js, PointerLockControls) via CDN.
+   - Itera sobre `insn_components`. Para cada um, busca o `code` correspondente em `insn_scripts`.
+   - Se não achar o script no banco, usa um FALLBACK local (hardcoded no React para segurança).
+   - Envolve o código num bloco `try/catch` isolado.
+4. **Injeção:** Coloca esse HTML no atributo `srcDoc` de um `<iframe>` sandbox.
+
+========================================
+3. SISTEMA DE PORTAIS & NAVEGAÇÃO
+========================================
+
+**Lógica:**
+1. O objeto Portal no 3D tem um script que checa distância do Player.
+2. `if (distance < 2.5) { window.parent.postMessage({ type: 'PORTAL_JUMP', target: 'slug_destino' }, '*') }`
+3. O `App.tsx` (pai) escuta essa mensagem.
+4. O `InsnRenderer` desmonta o iframe antigo, limpa WebGL (`forceContextLoss`) e monta a nova cena.
+
+========================================
+4. INSN BUILDER (KERNEL)
+========================================
+
+É o terminal administrativo.
+- Permite rodar SQL direto via seu Gateway.
+- Tem abas para "Sistema" (botões rápidos) e "Comms" (chat com você).
+- **Sanitização:** O `InsnBuilder` remove comentários `//` e escapa aspas simples antes de enviar para evitar SQL Injection básico.
+
+========================================
+5. INTEGRAÇÃO N8N & WEBHOOKS (CRÍTICO)
+========================================
+
+**Webhooks Ativos no Frontend:**
+1. **SQL Gateway:** `https://n8n.insn.online/webhook/maestro-banco-f2`
+   - Payload: `{ "query": "SELECT..." }`
+   - Uso: Leitura de cenas, escrita de logs, chat.
+   
+2. **Busca Web (ResearchModule):** `https://n8n.insn.online/webhook/maestro-busca-web`
+   - Payload: `{ "chatInput": "Pergunta..." }`
+   - Uso: Módulo de pesquisa flutuante.
+
+3. **Geração Procedural (ProceduralEngine):** `https://n8n.insn.online/webhook/generate-chunk`
+   - Payload: `{ "x": 1, "z": 0, "timestamp": 123456 }`
+   - Uso: Disparado quando o jogador anda para uma nova coordenada não mapeada.
+
+========================================
+6. IA CLIENT-SIDE (BYPASS DE N8N)
+========================================
+
+⚠️ **Atenção MK:** O componente `VisualExplainer.tsx` NÃO usa o N8N. Ele acessa a API do Google Gemini **diretamente do navegador** usando a chave `process.env.API_KEY` (injetada no build).
+
+- **Texto-para-Fala (TTS):** Usa o modelo `gemini-2.5-flash-preview-tts` para ler as explicações dos conceitos.
+- **Geração de Imagem:** Usa `gemini-2.5-flash-image` para criar os diagramas visuais em tempo real.
+
+**Motivo:** Latência. Passar áudio pelo N8N demorava muito para a UI interativa.
+
+========================================
+7. MOTOR PROCEDURAL (INFINITE WORLD)
+========================================
+
+O arquivo `components/ProceduralEngine.tsx` roda invisível no background.
+1. Ele recebe a posição do jogador do Iframe (`window.addEventListener('message')`).
+2. Calcula em qual "Chunk" (Setor 50x50m) o jogador está.
+3. Se o jogador se aproxima da borda de um chunk não gerado, ele dispara o webhook `generate-chunk`.
+4. **Expectativa:** O N8N deve receber esse webhook, usar uma IA para inventar o bioma e dar um `INSERT` na tabela `insn_components`.
+
+========================================
+8. ASSETS HARDCODED (ATENÇÃO)
+========================================
+
+Existem URLs fixas no código que precisam ser alteradas se você mudar o Storage:
+- **Logo:** `https://xvagvpdrpsaarhqsjbnn.supabase.co/storage/v1/object/public/imagemns/LOGO.png`
+  - Usado em: `Sidebar.tsx`, Script `NPC_LOGO` (dentro de `InsnBuilder.tsx`).
+
+========================================
+9. LIÇÕES APRENDIDAS (DOJO)
+========================================
+
+- **Comentários no Banco:** NUNCA salve código JS com comentários `//` no banco. O `InsnBuilder` remove, mas se você inserir manualmente pelo Supabase, vai quebrar o renderizador (o resto da linha vira comentário na minificação).
+- **iPad/Mobile:** iOS mata o contexto WebGL agressivamente. Sempre usamos `renderer.dispose()` e `renderer.forceContextLoss()` ao desmontar componentes.
+- **CORS:** Texturas externas precisam de headers CORS configurados no bucket do Supabase.
+
+========================================
+10. ROADMAP TÉCNICO SUGERIDO
+========================================
+
+1. **NPC Memory:** Criar tabela `insn_npc_memory` para persistir conversas.
+2. **Editor Gizmo:** Criar ferramenta visual para arrastar objetos no 3D e salvar coordenadas no banco.
+3. **Multiplayer Passivo:** Tabela `insn_user_trace` para mostrar "fantasmas" de outros usuários.
+
+Esta é a base completa, MK. O sistema é seu.
